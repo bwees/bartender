@@ -68,6 +68,7 @@ void bindArt(lv_obj_t* frame, const lv_img_dsc_t* art, bool dimmed) {
   // The radius belongs to the frame, and art laid inside it is square, so the
   // corners have to be clipped or they paint over the rounding.
   lv_obj_set_style_clip_corner(frame, true, 0);
+  lv_obj_set_style_bg_opa(frame, LV_OPA_TRANSP, 0);
 
   lv_obj_t* image = lv_img_create(frame);
   lv_img_set_src(image, art);
