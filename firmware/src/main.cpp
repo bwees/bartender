@@ -34,6 +34,7 @@ namespace {
 constexpr int POUR_TASK_PRIORITY = 6;
 constexpr int POUR_TASK_CORE = 1;
 constexpr int POUR_TICK_MS = 10;
+constexpr int DRAW_BUFFER_ROWS = 32;
 
 SdFs sdFs;
 Pca9685 pumps;
@@ -115,7 +116,6 @@ void pourTask(void *) {
 /* Change to your screen resolution */
 static lv_disp_draw_buf_t draw_buf;
 static lv_color_t *buf;
-static lv_color_t *buf1;
 
 
 //  Display refresh
@@ -233,11 +233,15 @@ void setup()
   gfx.fillScreen(TFT_BLACK);
 
   lv_init();
-  size_t buffer_size = sizeof(lv_color_t) * LCD_H_RES * LCD_V_RES;
-  buf = (lv_color_t *)heap_caps_malloc(buffer_size, MALLOC_CAP_SPIRAM);
-  buf1 = (lv_color_t *)heap_caps_malloc(buffer_size, MALLOC_CAP_SPIRAM);
+  // Internal RAM: the panel scans its frame out of PSRAM all the time, so every
+  // layer LVGL draws there competes with the picture. One buffer is enough because
+  // the flush copies it before it returns.
+  constexpr size_t DRAW_BUFFER_PIXELS = LCD_H_RES * DRAW_BUFFER_ROWS;
+  buf = (lv_color_t *)heap_caps_malloc_prefer(DRAW_BUFFER_PIXELS * sizeof(lv_color_t), 2,
+                                              MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT,
+                                              MALLOC_CAP_SPIRAM);
 
-  lv_disp_draw_buf_init(&draw_buf, buf, buf1, LCD_H_RES * LCD_V_RES);
+  lv_disp_draw_buf_init(&draw_buf, buf, nullptr, DRAW_BUFFER_PIXELS);
 
   // Initialize display
   static lv_disp_drv_t disp_drv;
