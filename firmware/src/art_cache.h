@@ -10,8 +10,9 @@
 namespace art {
 
 // Survives a screen swap, so returning to the grid does not decode it again.
-// Null whenever the card holds nothing readable at that path.
-const lv_img_dsc_t* cached(const std::string& path, int width, int height);
+// Null whenever the card holds nothing readable at that path. Dimming is part of
+// the decode, because LVGL blends every pixel of a recoloured image on each redraw.
+const lv_img_dsc_t* cached(const std::string& path, int width, int height, bool dimmed);
 
 // Outside the cache and owned by the caller. Full-bleed attract art is 750 KiB a
 // drink, which is affordable for the one on screen and not for a shelf of them.

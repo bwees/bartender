@@ -10,6 +10,7 @@
 
 #include "artwork.h"
 #include "sd_fs.h"
+#include "theme.h"
 
 namespace art {
 namespace {
@@ -25,6 +26,7 @@ constexpr size_t kBudgetBytes = 2 * 1024 * 1024;
 constexpr int kMaxSourceWidth = 800;
 constexpr int kMaxSourceHeight = 480;
 constexpr int kSubBits = 16;
+constexpr lv_opa_t kDimOpa = 140;
 
 struct Decode {
   File file;
@@ -143,10 +145,20 @@ bool decodeInto(lv_img_dsc_t& image, const std::string& path, int width, int hei
   return true;
 }
 
+void dim(const lv_img_dsc_t& image) {
+  uint16_t shade[3];
+  lv_color_premult(lv_color_hex(hmi::colour::kBase), kDimOpa, shade);
+  auto* pixels = (lv_color_t*)image.data;
+  const size_t count = image.data_size / sizeof(lv_color_t);
+  for (size_t i = 0; i < count; i++)
+    pixels[i] = lv_color_mix_premult(shade, pixels[i], LV_OPA_COVER - kDimOpa);
+}
+
 void freePixels(const lv_img_dsc_t& image) { heap_caps_free((void*)image.data); }
 
 struct Entry {
   std::string path;
+  bool dimmed = false;
   // Set by flush(), meaning the bytes behind the path have changed. Nothing hands
   // a stale entry out again, and sweep() is where it is freed.
   bool stale = false;
@@ -159,16 +171,17 @@ struct Entry {
 // Most recently asked for at the front, so eviction can work from the back.
 std::list<Entry> cache;
 
-bool matches(const Entry& entry, const std::string& path, int width, int height) {
-  return !entry.stale && entry.path == path && entry.image.header.w == (uint32_t)width &&
+bool matches(const Entry& entry, const std::string& path, int width, int height, bool dimmed) {
+  return !entry.stale && entry.path == path && entry.dimmed == dimmed &&
+         entry.image.header.w == (uint32_t)width &&
          entry.image.header.h == (uint32_t)height;
 }
 
 }  // namespace
 
-const lv_img_dsc_t* cached(const std::string& path, int width, int height) {
+const lv_img_dsc_t* cached(const std::string& path, int width, int height, bool dimmed) {
   for (auto it = cache.begin(); it != cache.end(); ++it) {
-    if (!matches(*it, path, width, height)) continue;
+    if (!matches(*it, path, width, height, dimmed)) continue;
     it->wanted = true;
     cache.splice(cache.begin(), cache, it);
     return &cache.front().image;
@@ -176,7 +189,9 @@ const lv_img_dsc_t* cached(const std::string& path, int width, int height) {
 
   Entry entry;
   entry.path = path;
+  entry.dimmed = dimmed;
   if (!decodeInto(entry.image, path, width, height)) return nullptr;
+  if (dimmed) dim(entry.image);
   cache.push_front(std::move(entry));
   return &cache.front().image;
 }
