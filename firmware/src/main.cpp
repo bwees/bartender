@@ -16,6 +16,7 @@
 #include <string>
 
 #include "domain.h"
+#include "perf_log.h"
 #include "portal.h"
 #include "settings.h"
 #include "portal_server.h"
@@ -246,6 +247,7 @@ void setup()
   disp_drv.ver_res = LCD_V_RES;
   disp_drv.flush_cb = my_disp_flush;
   disp_drv.draw_buf = &draw_buf;
+  perf::attach(disp_drv);
   lv_disp_drv_register(&disp_drv);
 
   // Initialize input device driver program
@@ -294,7 +296,8 @@ void setup()
                           POUR_TASK_CORE);
 
   scanI2c();
-  if (!led::begin(config.ring.pixels)) Serial.println("led ring failed to start");
+  if (!perf::kEnabled && !led::begin(config.ring.pixels))
+    Serial.println("led ring failed to start");
   Serial.println( "Setup done" );
 }
 
