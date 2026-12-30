@@ -22,7 +22,6 @@ lv_obj_t* attractArt = nullptr;
 constexpr uint32_t kArtFadeMs = 400;
 // The delete has to land after the fade, not with it.
 constexpr uint32_t kArtFadeSlackMs = 40;
-constexpr lv_opa_t kDimmedArtOpa = 140;
 
 // lv_label_set_text and friends invalidate whether or not the value moved, so
 // every tick-driven write is compared against what the widget already holds.
@@ -64,7 +63,7 @@ void fillWithPlaceholder(lv_obj_t* frame, char initial) {
   lv_obj_set_style_text_letter_space(caption, 2, 0);
 }
 
-void bindArt(lv_obj_t* frame, const lv_img_dsc_t* art, bool dimmed) {
+void bindArt(lv_obj_t* frame, const lv_img_dsc_t* art) {
   // The radius belongs to the frame, and art laid inside it is square, so the
   // corners have to be clipped or they paint over the rounding.
   lv_obj_set_style_clip_corner(frame, true, 0);
@@ -73,9 +72,6 @@ void bindArt(lv_obj_t* frame, const lv_img_dsc_t* art, bool dimmed) {
   lv_obj_t* image = lv_img_create(frame);
   lv_img_set_src(image, art);
   lv_obj_center(image);
-  if (!dimmed) return;
-  lv_obj_set_style_img_recolor(image, col(hmi::colour::kBase), 0);
-  lv_obj_set_style_img_recolor_opa(image, kDimmedArtOpa, 0);
 }
 
 void releaseOwnedArt(lv_event_t* event) {
@@ -204,10 +200,10 @@ lv_obj_t* artTile(lv_obj_t* parent, int w, int h, const hmi::MenuEntry& entry, b
   lv_obj_t* obj = artFrame(parent, w, h, dimmed);
   const lv_img_dsc_t* art =
       entry.recipe.image ? art::cached(*entry.recipe.image, w - 2 * kBorderThin,
-                                       h - 2 * kBorderThin)
+                                       h - 2 * kBorderThin, dimmed)
                          : nullptr;
   if (art) {
-    bindArt(obj, art, dimmed);
+    bindArt(obj, art);
   } else {
     fillWithPlaceholder(obj, entry.initial);
   }
